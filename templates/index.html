@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGM.STUDIO // Bayesian Belief &amp; Markov Network Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root, [data-theme="light"] {
+      --bg-canvas: #F4F4F6;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EAEAEF;
+      --text-primary: #111113;
+      --text-secondary: #52525B;
+      --border-main: #18181B;
+      --border-light: #D4D4D8;
+      --accent-red: #D71921;
+      --accent-red-soft: rgba(215, 25, 33, 0.10);
+      --dot-color: rgba(17, 17, 19, 0.08);
+      --shadow-solid: #18181B;
+      --shadow-soft: rgba(24, 24, 27, 0.08);
+      --svg-card-bg: #FFFFFF;
+      --svg-stroke: #111113;
+      --svg-muted: #52525B;
+      --svg-dark-box: #111113;
+      --svg-dark-text: #FFFFFF;
+      --pill-match-bg: #DCFCE7;
+      --pill-match-fg: #166534;
+      --pill-miss-bg: #FEE2E2;
+      --pill-miss-fg: #991B1B;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #09090B;
+      --bg-surface: #121215;
+      --bg-subtle: #1E1E24;
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --border-main: #3F3F46;
+      --border-light: #27272A;
+      --accent-red: #FF2A32;
+      --accent-red-soft: rgba(255, 42, 50, 0.16);
+      --dot-color: rgba(255, 255, 255, 0.08);
+      --shadow-solid: #000000;
+      --shadow-soft: rgba(0, 0, 0, 0.45);
+      --svg-card-bg: #18181B;
+      --svg-stroke: #E4E4E7;
+      --svg-muted: #A1A1AA;
+      --svg-dark-box: #27272A;
+      --svg-dark-text: #FFFFFF;
+      --pill-match-bg: rgba(22, 101, 52, 0.25);
+      --pill-match-fg: #4ADE80;
+      --pill-miss-bg: rgba(153, 27, 27, 0.28);
+      --pill-miss-fg: #F87171;
+    }
+
+    :root {
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+      background-size: 18px 18px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: clamp(12px, 2.2vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header Bar */
+    .topbar {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 4px 4px 0px var(--shadow-solid);
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 14px; }
+
+    .nothing-dot-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .nothing-dot-badge::after {
+      content: '';
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent-red);
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: clamp(15px, 2vw, 20px);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-main);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      transform: translateY(-1px);
+    }
+    .btn-accent {
+      background: var(--accent-red);
+      border-color: var(--border-main);
+      color: #FFF;
+    }
+    .btn-accent:hover { background: #B01219; color: #FFF; }
+
+    .theme-switch-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-canvas);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 2px;
+    }
+    .theme-opt {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .theme-opt.active {
+      background: var(--text-primary);
+      color: var(--bg-surface);
+    }
+
+    /* Big Live Time & Date Widget */
+    .clock-widget {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      padding: clamp(16px, 2.2vw, 24px) clamp(20px, 3vw, 32px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: 4px 4px 0px var(--shadow-solid);
+      position: relative;
+      overflow: hidden;
+    }
+    .clock-widget::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(var(--dot-color) 1.5px, transparent 1.5px);
+      background-size: 10px 10px;
+      pointer-events: none;
+    }
+    .clock-left, .clock-right { position: relative; z-index: 1; }
+    .clock-status-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+    }
+    .live-pulse-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      animation: liveBeep 1.5s infinite;
+    }
+    @keyframes liveBeep {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(215, 25, 33, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(215, 25, 33, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(215, 25, 33, 0); }
+    }
+    .big-time-display {
+      font-family: var(--font-mono);
+      font-size: clamp(34px, 5.2vw, 60px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .big-seconds {
+      color: var(--accent-red);
+      font-size: clamp(24px, 3.8vw, 44px);
+    }
+    .big-ampm {
+      font-size: clamp(13px, 1.6vw, 18px);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-main);
+      background: var(--bg-canvas);
+      margin-left: 6px;
+    }
+    .clock-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .clock-right { align-items: flex-start; text-align: left; }
+    }
+    .big-date-display {
+      font-family: var(--font-mono);
+      font-size: clamp(17px, 2.2vw, 24px);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .day-pill-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+    .day-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      background: var(--bg-canvas);
+    }
+    .day-chip.today {
+      background: var(--accent-red);
+      color: #FFF;
+      border-color: var(--border-main);
+    }
+
+    /* Navigation Tabs */
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      padding: 8px;
+    }
+    .tab-btn {
+      flex: 1 1 auto;
+      min-width: 150px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      border-color: var(--border-main);
+    }
+    .tab-num { color: var(--accent-red); margin-right: 4px; }
+
+    .tab-panel { display: none; flex-direction: column; gap: 20px; }
+    .tab-panel.active { display: flex; }
+
+    /* Concept Explainer Card + Diagram inside EVERY Tab */
+    .concept-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    @media (max-width: 920px) {
+      .concept-card { grid-template-columns: 1fr; }
+    }
+
+    .concept-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+      border: 1px solid var(--accent-red);
+      margin-bottom: 10px;
+    }
+    .concept-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.3px;
+    }
+    .concept-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--bg-canvas);
+      border-left: 3px solid var(--accent-red);
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .concept-bullets {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .concept-bullets li {
+      font-size: 12.5px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+    }
+
+    .diagram-box {
+      background: var(--bg-canvas);
+      border: 1.5px dashed var(--border-main);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+    }
+    .diagram-caption {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Bento Grid & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: 3px 3px 0px var(--shadow-soft);
+    }
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-red);
+    }
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 700;
+      margin: 6px 0 2px;
+      letter-spacing: -1px;
+    }
+    .kpi-foot { font-size: 12px; color: var(--text-secondary); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: 18px;
+    }
+    .chart-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 10px;
+    }
+    .chart-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .chart-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-main);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 280px;
+    }
+
+    /* Interactive Network SVG Canvas */
+    .network-svg-container {
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    /* Controls & Forms */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .field-input, .field-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-main);
+      background: var(--bg-canvas);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1.5px solid var(--border-main);
+      border-radius: var(--radius-md);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-surface);
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    tr:hover td { background: var(--bg-canvas); }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      display: inline-block;
+    }
+    .pill-match { background: var(--pill-match-bg); color: var(--pill-match-fg); border: 1px solid var(--pill-match-fg); }
+    .pill-miss { background: var(--pill-miss-bg); color: var(--pill-miss-fg); border: 1px solid var(--pill-miss-fg); }
+
+    .loader-bar {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--accent-red);
+      z-index: 9999;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  </style>
+</head>
+<body>
+<div class="loader-bar" id="loaderBar"></div>
+
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="nothing-dot-badge">PGM</div>
+      <div>
+        <div class="brand-title">PGM.STUDIO // BAYESIAN &amp; MARKOV LAB</div>
+        <div class="brand-sub" id="activeDatasetLabel">LOADING HEART DISEASE UCI DATASET...</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="theme-switch-pill" role="group" aria-label="Theme Mode">
+        <button type="button" class="theme-opt active" id="btnThemeLight" onclick="setTheme('light')">☀ LIGHT</button>
+        <button type="button" class="theme-opt" id="btnThemeDark" onclick="setTheme('dark')">☾ DARK</button>
+      </div>
+
+      <label class="btn" for="csvUploadInput" title="Upload any CSV dataset">
+        <span>+ UPLOAD DATASET (.CSV)</span>
+      </label>
+      <input type="file" id="csvUploadInput" accept=".csv" style="display:none;" />
+
+      <a href="/download/excel" class="btn btn-accent">↓ EXCEL REPORT (.XLSX)</a>
+      <a href="/download/html_report" class="btn">↓ DIAGNOSTIC REPORT (.HTML)</a>
+    </div>
+  </header>
+
+  <!-- BIG LIVE TIME (WITH SECONDS) & DATE WIDGET -->
+  <section class="clock-widget" aria-label="Live System Clock and Calendar">
+    <div class="clock-left">
+      <div class="clock-status-row">
+        <span class="live-pulse-dot"></span>
+        <span>PROBABILISTIC GRAPHICAL ENGINE // LIVE TELEMETRY</span>
+      </div>
+      <div class="big-time-display">
+        <span id="clockHoursMins">--:--</span><span class="big-seconds" id="clockSeconds">:--</span>
+        <span class="big-ampm" id="clockAmPm">--</span>
+      </div>
+    </div>
+
+    <div class="clock-right">
+      <div class="big-date-display" id="clockFullDate">LOADING DATE...</div>
+      <div class="day-pill-strip" id="dayPillStrip">
+        <span class="day-chip" data-day="0">SUN</span>
+        <span class="day-chip" data-day="1">MON</span>
+        <span class="day-chip" data-day="2">TUE</span>
+        <span class="day-chip" data-day="3">WED</span>
+        <span class="day-chip" data-day="4">THU</span>
+        <span class="day-chip" data-day="5">FRI</span>
+        <span class="day-chip" data-day="6">SAT</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="nav-strip" role="tablist">
+    <button class="tab-btn active" data-tab="tab-overview"><span class="tab-num">01</span>OVERALL DASHBOARD</button>
+    <button class="tab-btn" data-tab="tab-data"><span class="tab-num">02</span>VARIABLES &amp; DISCRETIZATION</button>
+    <button class="tab-btn" data-tab="tab-bn"><span class="tab-num">03</span>BAYESIAN BELIEF NETWORK</button>
+    <button class="tab-btn" data-tab="tab-mn"><span class="tab-num">04</span>UNDIRECTED MARKOV NETWORK</button>
+    <button class="tab-btn" data-tab="tab-infer"><span class="tab-num">05</span>EXACT INFERENCE &amp; OUTPUTS</button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 01: OVERALL DASHBOARD -->
+  <!-- ===================================================================== -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="concept-card">
+      <div>
+        <span class="concept-tag">CONCEPT 01 // PROBABILISTIC GRAPHICAL MODELS</span>
+        <h2 class="concept-title">Directed Causal Graphs (BN) vs. Undirected Random Fields (MRF)</h2>
+        <p class="concept-desc">
+          Probabilistic Graphical Models (PGMs) encode complex joint probability distributions over clinical variables using graph theory. <strong>Bayesian Belief Networks</strong> use Directed Acyclic Graphs (DAGs) to model causal parent-to-child dependencies, whereas <strong>Markov Networks</strong> use undirected edges to capture symmetric physiological affinity.
+        </p>
+        <div class="formula-box">
+          BN Factorization: P(X₁…Xₙ) = ∏ P(Xᵢ | Parents(Xᵢ)) &nbsp;|&nbsp; MRF Factorization: P(X) = (1/Z) ∏ ψ_c(X_c)
+        </div>
+        <ul class="concept-bullets">
+          <li><strong>Task 1:</strong> Clinical variable discretization</li>
+          <li><strong>Task 2-3:</strong> Bayesian DAG &amp; exact inference</li>
+          <li><strong>Task 4:</strong> Undirected Markov clique potentials</li>
+          <li><strong>Task 5-6:</strong> Dual graph diagrams &amp; outputs</li>
+        </ul>
+      </div>
+      <div class="diagram-box">
+        <svg viewBox="0 0 430 145" width="100%" height="145">
+          <!-- Left: Directed BN -->
+          <rect x="12" y="14" width="185" height="118" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+          <text x="104" y="34" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--svg-stroke)">BAYESIAN NETWORK (DAG)</text>
+          <circle cx="64" cy="64" r="14" fill="var(--svg-dark-box)"/>
+          <text x="64" y="68" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#FFF">Risk</text>
+          <circle cx="144" cy="64" r="14" fill="var(--svg-dark-box)"/>
+          <text x="144" y="68" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#FFF">Age</text>
+          <line x1="74" y1="75" x2="96" y2="96" stroke="var(--accent-red)" stroke-width="2"/>
+          <line x1="134" y1="75" x2="112" y2="96" stroke="var(--accent-red)" stroke-width="2"/>
+          <circle cx="104" cy="106" r="15" fill="var(--accent-red)"/>
+          <text x="104" y="110" text-anchor="middle" font-family="Space Mono" font-size="9" font-weight="bold" fill="#FFF">HD</text>
+
+          <!-- Right: Undirected MRF -->
+          <rect x="232" y="14" width="185" height="118" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+          <text x="324" y="34" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--svg-stroke)">MARKOV NETWORK (MRF)</text>
+          <line x1="284" y1="64" x2="364" y2="64" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <line x1="284" y1="64" x2="324" y2="106" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <line x1="364" y1="64" x2="324" y2="106" stroke="var(--svg-stroke)" stroke-width="2"/>
+          <circle cx="284" cy="64" r="14" fill="var(--svg-dark-box)"/>
+          <text x="284" y="68" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#FFF">BP</text>
+          <circle cx="364" cy="64" r="14" fill="var(--svg-dark-box)"/>
+          <text x="364" y="68" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#FFF">Chol</text>
+          <circle cx="324" cy="106" r="15" fill="var(--accent-red)"/>
+          <text x="324" y="110" text-anchor="middle" font-family="Space Mono" font-size="9" font-weight="bold" fill="#FFF">HD</text>
+        </svg>
+        <div class="diagram-caption">FIG 1.1 // DIRECTED CAUSAL VS. UNDIRECTED CLIQUE TOPOLOGY</div>
+      </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label"><span>PATIENT RECORDS</span><span class="kpi-dot"></span></div>
+        <div class="kpi-value" id="kpiRecords">--</div>
+        <div class="kpi-foot" id="kpiVariablesNote">-- Clinical Nodes</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>BAYESIAN DAG EDGES</span><span class="kpi-dot"></span></div>
+        <div class="kpi-value" id="kpiBnEdges">--</div>
+        <div class="kpi-foot">Directed Conditional Arcs</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>MARKOV MRF EDGES</span><span class="kpi-dot"></span></div>
+        <div class="kpi-value" id="kpiMnEdges">--</div>
+        <div class="kpi-foot">Undirected Clique Couplings</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>PRIOR DISEASE RISK</span><span class="kpi-dot"></span></div>
+        <div class="kpi-value" id="kpiPriorRisk">--%</div>
+        <div class="kpi-foot" id="kpiTargetLabel">Marginal P(Target=Present)</div>
+      </div>
+    </div>
+
+    <!-- SIDE-BY-SIDE GRAPHICAL REPRESENTATION (TASK 5) -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Bayesian Belief Network (Directed DAG)</span>
+          <span class="chart-badge">TASK 2 &amp; 5 // DIRECTED</span>
+        </div>
+        <div class="network-svg-container" id="overviewBnGraph"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Undirected Graphical Model (Markov Network)</span>
+          <span class="chart-badge">TASK 4 &amp; 5 // UNDIRECTED</span>
+        </div>
+        <div class="network-svg-container" id="overviewMnGraph"></div>
+      </div>
+    </div>
+
+    <!-- MULTI-CHART EXPLORATORY DISTRIBUTIONS -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Target Marginal Probability</span>
+          <span class="chart-badge">PIE CHART</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartTargetPie"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Chest Pain Type Distribution</span>
+          <span class="chart-badge">BAR GRAPH</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartCpBar"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Top Markov Clique Coupling (Mutual Info)</span>
+          <span class="chart-badge">HORIZONTAL BAR</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartCliqueMiBar"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Bayesian Posterior Risk Across Scenarios</span>
+          <span class="chart-badge">GROUPED BAR</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartScenarioBar"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 02: VARIABLES & DISCRETIZATION (TASK 1) -->
+  <!-- ===================================================================== -->
+  <section id="tab-data" class="tab-panel">
+    <div class="concept-card">
+      <div>
+        <span class="concept-tag">CONCEPT 02 // TASK 1 VARIABLE ENGINEERING</span>
+        <h2 class="concept-title">Missing Value Imputation &amp; Clinical State Discretization</h2>
+        <p class="concept-desc">
+          Discrete Bayesian and Markov networks operate over finite state spaces. Continuous physiological measurements from the UCI Heart Disease dataset (<code>age</code>, <code>trestbps</code>, <code>chol</code>, <code>thalch</code>) are imputed and mapped into standard medical diagnostic thresholds.
+        </p>
+        <ul class="concept-bullets">
+          <li><strong>Blood Pressure:</strong> Normal (&le;120), Elevated, High (&ge;140)</li>
+          <li><strong>Cholesterol:</strong> Desirable (&lt;200), Borderline, High (&ge;240)</li>
+          <li><strong>Max Heart Rate:</strong> Low (&le;130), Moderate, High (&gt;160)</li>
+          <li><strong>Target State:</strong> HeartDisease &isin; {Absent, Present}</li>
+        </ul>
+      </div>
+      <div class="diagram-box">
+        <svg viewBox="0 0 420 135" width="100%" height="135">
+          <rect x="10" y="22" width="115" height="90" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+          <text x="67" y="46" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--svg-stroke)">RAW UCI CSV</text>
+          <text x="67" y="66" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-muted)">trestbps = 145.0</text>
+          <text x="67" y="82" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-muted)">chol = 286.0</text>
+          <text x="67" y="98" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--accent-red)">num &isin; {0..4}</text>
+
+          <line x1="125" y1="67" x2="155" y2="67" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+
+          <rect x="155" y="22" width="110" height="90" rx="10" fill="var(--svg-dark-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+          <text x="210" y="46" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--svg-dark-text)">CLINICAL BINS</text>
+          <text x="210" y="66" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#D4D4D8">Median Impute</text>
+          <text x="210" y="82" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#D4D4D8">Threshold Cut</text>
+          <text x="210" y="98" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--accent-red)">Binary Target</text>
+
+          <line x1="265" y1="67" x2="295" y2="67" stroke="var(--accent-red)" stroke-width="2"/>
+
+          <rect x="295" y="22" width="115" height="90" rx="10" fill="var(--svg-card-bg)" stroke="var(--accent-red)" stroke-width="1.8"/>
+          <text x="352" y="46" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--accent-red)">DISCRETE NODES</text>
+          <text x="352" y="66" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-stroke)">High (&ge;140)</text>
+          <text x="352" y="82" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-stroke)">High (&ge;240)</text>
+          <text x="352" y="98" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-stroke)">Present / Absent</text>
+        </svg>
+        <div class="diagram-caption">FIG 2.1 // CONTINUOUS-TO-DISCRETE CLINICAL QUANTIZATION</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Identified Graphical Model Variables, States &amp; DAG Topology</span>
+        <span class="chart-badge">TASK 1 SCHEMA</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable Node</th>
+              <th>Discrete States</th>
+              <th>Parents (Causes)</th>
+              <th>Children (Effects)</th>
+              <th>Graphical Role</th>
+            </tr>
+          </thead>
+          <tbody id="variableSchemaBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Age Group Marginal Distribution</span>
+          <span class="chart-badge">DOUGHNUT CHART</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartAgeDoughnut"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Blood Pressure &amp; Cholesterol Marginals</span>
+          <span class="chart-badge">BAR CHART</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartBpBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Discretized Patient State Matrix (First 15 Records)</span>
+        <span class="chart-badge">PGM INPUT TABLE</span>
+      </div>
+      <div class="table-wrap">
+        <table id="discPreviewTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 03: BAYESIAN BELIEF NETWORK (TASK 2 & 5) -->
+  <!-- ===================================================================== -->
+  <section id="tab-bn" class="tab-panel">
+    <div class="concept-card">
+      <div>
+        <span class="concept-tag">CONCEPT 03 // TASK 2 BAYESIAN BELIEF NETWORK</span>
+        <h2 class="concept-title">Directed Acyclic Graph (DAG), Conditional Probability Tables &amp; Markov Blanket</h2>
+        <p class="concept-desc">
+          A <strong>Bayesian Belief Network</strong> encodes conditional independence via a Directed Acyclic Graph (DAG). Each node stores a <strong>Conditional Probability Distribution (CPD)</strong> quantifying <code>P(Node | Parents)</code>. A node's <strong>Markov Blanket</strong> (its parents, children, and co-parents) shields it from the rest of the network.
+        </p>
+        <div class="formula-box">
+          Local Markov Property: Xᵢ &perp; NonDescendants(Xᵢ) | Parents(Xᵢ)
+        </div>
+        <ul class="concept-bullets" id="markovBlanketBullets"></ul>
+      </div>
+      <div class="diagram-box">
+        <svg viewBox="0 0 420 140" width="100%" height="140">
+          <rect x="30" y="14" width="110" height="32" rx="8" fill="var(--svg-dark-box)"/>
+          <text x="85" y="34" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="#FFF">PARENT (Cause)</text>
+
+          <rect x="280" y="14" width="110" height="32" rx="8" fill="var(--svg-card-bg)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="335" y="34" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--svg-stroke)">CO-PARENT</text>
+
+          <line x1="115" y1="46" x2="175" y2="72" stroke="var(--accent-red)" stroke-width="2"/>
+          <rect x="135" y="66" width="150" height="34" rx="17" fill="var(--accent-red)"/>
+          <text x="210" y="87" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="#FFF">TARGET NODE (X)</text>
+
+          <line x1="210" y1="100" x2="210" y2="112" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+          <line x1="320" y1="46" x2="250" y2="112" stroke="var(--svg-stroke)" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+          <rect x="145" y="110" width="130" height="24" rx="8" fill="var(--svg-card-bg)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+          <text x="210" y="126" text-anchor="middle" font-family="Space Mono" font-size="9" font-weight="bold" fill="var(--svg-stroke)">CHILD (Symptom)</text>
+        </svg>
+        <div class="diagram-caption">FIG 3.1 // MARKOV BLANKET &amp; V-STRUCTURE (EXPLAINING AWAY)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Full Bayesian Belief Network Graphical Architecture (Directed Acyclic Graph)</span>
+        <span class="chart-badge">TASK 5 // DIRECTED DAG</span>
+      </div>
+      <div class="network-svg-container" id="fullBnGraph"></div>
+    </div>
+
+    <!-- INTERACTIVE CPD EXPLORER -->
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Conditional Probability Distribution (CPD / CPT) Explorer</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="chart-badge">SELECT NODE:</span>
+          <select id="cpdNodeSelector" class="field-select" style="padding:5px 10px; font-size:12px;"></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="cpdTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 04: UNDIRECTED MARKOV NETWORK (TASK 4 & 5) -->
+  <!-- ===================================================================== -->
+  <section id="tab-mn" class="tab-panel">
+    <div class="concept-card">
+      <div>
+        <span class="concept-tag">CONCEPT 04 // TASK 4 MARKOV RANDOM FIELD (MRF)</span>
+        <h2 class="concept-title">Undirected Graphical Model, Moralization &amp; Clique Potentials &phi;(Xᵢ, Xⱼ)</h2>
+        <p class="concept-desc">
+          Unlike Bayesian Networks, an <strong>Undirected Graphical Model (Markov Network)</strong> removes arrow directionality and links co-parents ("moralizing" the graph) alongside symmetric symptom correlations. Every edge defines a pairwise <strong>Clique Potential &phi;(Xᵢ, Xⱼ) = P(Xᵢ, Xⱼ) / [P(Xᵢ)P(Xⱼ)]</strong> where values <code>&gt; 1.0</code> indicate positive co-occurrence affinity.
+        </p>
+        <div class="formula-box">
+          Gibbs Distribution: P(X) = (1 / Z) &prod;_{c &isin; Cliques} &phi;_c(X_c), &nbsp; Z = &sum;_X &prod;_c &phi;_c(X_c)
+        </div>
+        <ul class="concept-bullets">
+          <li><strong>Symmetric Edges:</strong> Mutual physiological coupling</li>
+          <li><strong>Potential &phi; &gt; 1.0:</strong> Strong positive state affinity</li>
+          <li><strong>Potential &phi; &lt; 1.0:</strong> Negative state repulsion</li>
+          <li><strong>Mutual Information:</strong> Edge weight in bits</li>
+        </ul>
+      </div>
+      <div class="diagram-box">
+        <svg viewBox="0 0 420 135" width="100%" height="135">
+          <polygon points="210,20 110,110 310,110" fill="var(--accent-red-soft)" stroke="var(--accent-red)" stroke-width="2"/>
+          <circle cx="210" cy="24" r="18" fill="var(--svg-dark-box)"/>
+          <text x="210" y="28" text-anchor="middle" font-family="Space Mono" font-size="9" font-weight="bold" fill="#FFF">Node A</text>
+
+          <circle cx="110" cy="108" r="18" fill="var(--svg-dark-box)"/>
+          <text x="110" y="112" text-anchor="middle" font-family="Space Mono" font-size="9" font-weight="bold" fill="#FFF">Node B</text>
+
+          <circle cx="310" cy="108" r="18" fill="var(--svg-dark-box)"/>
+          <text x="310" y="112" text-anchor="middle" font-family="Space Mono" font-size="9" font-weight="bold" fill="#FFF">Node C</text>
+
+          <text x="210" y="80" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--accent-red)">MAXIMAL CLIQUE C</text>
+          <text x="210" y="94" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-stroke)">Potential &psi;(A, B, C)</text>
+        </svg>
+        <div class="diagram-caption">FIG 4.1 // MAXIMAL CLIQUE &amp; POTENTIAL FUNCTION FACTORIZATION</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Undirected Graphical Model Topology (Weighted by Mutual Information)</span>
+        <span class="chart-badge">TASK 4 &amp; 5 // MARKOV NETWORK</span>
+      </div>
+      <div class="network-svg-container" id="fullMnGraph"></div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Pairwise Edge Coupling Strength (Mutual Information)</span>
+          <span class="chart-badge">RANKED BAR</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="chartMnEdgeStrength"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-card-header">
+          <span class="chart-title">Inspect Edge Clique Potential Matrix &phi;(Xᵢ, Xⱼ)</span>
+          <select id="edgePotentialSelector" class="field-select" style="padding:5px 10px; font-size:12px;"></select>
+        </div>
+        <div class="table-wrap" style="max-height:280px;">
+          <table id="potentialMatrixTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">All Undirected Markov Network Edges &amp; Peak State Affinities</span>
+        <span class="chart-badge">TASK 6 OUTPUTS</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Undirected Clique Edge</th>
+              <th>Mutual Information (Bits)</th>
+              <th>Peak Potential &phi;(Xᵢ, Xⱼ)</th>
+              <th>Strongest Coupled State Pair</th>
+            </tr>
+          </thead>
+          <tbody id="cliqueSummaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 05: EXACT INFERENCE & MODEL OUTPUTS (TASK 3 & 6) -->
+  <!-- ===================================================================== -->
+  <section id="tab-infer" class="tab-panel">
+    <div class="concept-card">
+      <div>
+        <span class="concept-tag">CONCEPT 05 // TASK 3 &amp; 6 EXACT BAYESIAN INFERENCE</span>
+        <h2 class="concept-title">Posterior Probability Queries P(Query | Evidence) via Marginalization</h2>
+        <p class="concept-desc">
+          Bayesian inference computes the exact posterior distribution of a target variable given observed patient evidence (symptoms, biomarkers, demographics). Both <strong>Diagnostic Reasoning</strong> (Symptoms &rarr; Disease) and <strong>Predictive Reasoning</strong> (Risk Factors &rarr; Disease) are supported live.
+        </p>
+        <div class="formula-box">
+          Bayes' Theorem: P(Target | Evidence) = &sum;_{Hidden} P(Target, Evidence, Hidden) / P(Evidence)
+        </div>
+        <ul class="concept-bullets">
+          <li><strong>Diagnostic Inference:</strong> ChestPain &rarr; HeartDisease</li>
+          <li><strong>Causal Inference:</strong> Age + BP + Chol &rarr; HeartDisease</li>
+          <li><strong>Inter-Causal:</strong> Explaining away competing causes</li>
+          <li><strong>Exact Engine:</strong> Full factorized joint summation</li>
+        </ul>
+      </div>
+      <div class="diagram-box">
+        <svg viewBox="0 0 420 135" width="100%" height="135">
+          <rect x="12" y="34" width="112" height="64" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+          <text x="68" y="60" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--svg-stroke)">EVIDENCE (E)</text>
+          <text x="68" y="76" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-muted)">Observed States</text>
+
+          <line x1="124" y1="66" x2="156" y2="66" stroke="var(--svg-stroke)" stroke-width="1.8"/>
+
+          <rect x="156" y="26" width="116" height="80" rx="12" fill="var(--svg-dark-box)"/>
+          <text x="214" y="58" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="#FFF">MARGINALIZE</text>
+          <text x="214" y="75" text-anchor="middle" font-family="Space Mono" font-size="9" fill="#D4D4D8">&sum; Hidden Vars</text>
+
+          <line x1="272" y1="66" x2="304" y2="66" stroke="var(--accent-red)" stroke-width="2"/>
+
+          <rect x="304" y="34" width="104" height="64" rx="10" fill="var(--svg-card-bg)" stroke="var(--accent-red)" stroke-width="2"/>
+          <text x="356" y="60" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="bold" fill="var(--accent-red)">P(Q | E)</text>
+          <text x="356" y="76" text-anchor="middle" font-family="Space Mono" font-size="9" fill="var(--svg-stroke)">Exact Posterior</text>
+        </svg>
+        <div class="diagram-caption">FIG 5.1 // EXACT BAYESIAN POSTERIOR INFERENCE PIPELINE</div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE BAYESIAN INFERENCE SIMULATOR -->
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Interactive Exact Bayesian Inference Engine (Set Evidence &amp; Query)</span>
+        <span class="chart-badge">TASK 3 LIVE QUERY</span>
+      </div>
+      <form id="inferenceForm" class="controls-grid"></form>
+
+      <div id="inferenceResultBox" style="margin-top:18px; padding:18px; border-radius:14px; background:var(--bg-canvas); border:1.5px solid var(--border-main);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <span style="font-family:var(--font-mono); font-size:12px; font-weight:700; color:var(--text-secondary);" id="inferQueryHeader">POSTERIOR DISTRIBUTION P(HeartDisease | Evidence)</span>
+          <span class="chart-badge" id="inferEvidenceSummary">EVIDENCE: NONE (PRIOR)</span>
+        </div>
+        <div id="inferPosteriorBars" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- BENCHMARK DIAGNOSTIC SCENARIOS TABLE -->
+    <div class="card">
+      <div class="chart-card-header">
+        <span class="chart-title">Pre-Computed Clinical Inference Scenarios (Model Outputs Summary)</span>
+        <span class="chart-badge">TASK 6 PRESENTED OUTPUTS</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Clinical Scenario</th>
+              <th>Conditioning Evidence (E)</th>
+              <th>Primary Outcome (%)</th>
+              <th>Secondary Outcome (%)</th>
+            </tr>
+          </thead>
+          <tbody id="benchmarkTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const CHARTS = {};
+  let PGM_DATA = null;
+
+  // =========================================================================
+  // 1. LIVE CLOCK (WITH SECONDS) & DATE WIDGET
+  // =========================================================================
+  function updateLiveClock() {
+    const now = new Date();
+    let hours = now.getHours();
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+    const mins = String(now.getMinutes()).padStart(2, '0');
+    const secs = String(now.getSeconds()).padStart(2, '0');
+
+    document.getElementById('clockHoursMins').textContent = `${String(hours).padStart(2, '0')}:${mins}`;
+    document.getElementById('clockSeconds').textContent = `:${secs}`;
+    document.getElementById('clockAmPm').textContent = ampm;
+
+    document.getElementById('clockFullDate').textContent = now.toLocaleDateString('en-US', {
+      month: 'long', day: '2-digit', year: 'numeric'
+    }).toUpperCase();
+
+    const todayIdx = now.getDay();
+    document.querySelectorAll('#dayPillStrip .day-chip').forEach(chip => {
+      chip.classList.toggle('today', Number(chip.dataset.day) === todayIdx);
+    });
+  }
+  updateLiveClock();
+  setInterval(updateLiveClock, 1000);
+
+  // =========================================================================
+  // 2. LIGHT / DARK MODE SWITCHER
+  // =========================================================================
+  function setTheme(mode) {
+    document.documentElement.setAttribute('data-theme', mode);
+    localStorage.setItem('pgm_nothing_theme', mode);
+    document.getElementById('btnThemeLight').classList.toggle('active', mode === 'light');
+    document.getElementById('btnThemeDark').classList.toggle('active', mode === 'dark');
+    if (PGM_DATA) renderAll(PGM_DATA);
+  }
+  setTheme(localStorage.getItem('pgm_nothing_theme') || 'light');
+
+  function getThemeColors() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      text: isDark ? '#F4F4F5' : '#111113',
+      muted: isDark ? '#A1A1AA' : '#52525B',
+      grid: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,17,19,0.08)',
+      border: isDark ? '#121215' : '#FFFFFF',
+      nodeFill: isDark ? '#18181B' : '#FFFFFF',
+      nodeStroke: isDark ? '#E4E4E7' : '#111113',
+      primaryBar: isDark ? '#E4E4E7' : '#111113',
+      accent: isDark ? '#FF2A32' : '#D71921',
+      palette: isDark
+        ? ['#FF2A32', '#E4E4E7', '#71717A', '#A1A1AA', '#3F3F46', '#F87171']
+        : ['#D71921', '#111113', '#71717A', '#A1A1AA', '#27272A', '#EF4444']
+    };
+  }
+
+  // =========================================================================
+  // 3. TAB SWITCHING & SVG GRAPHICAL NETWORK RENDERER (TASK 5)
+  // =========================================================================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  function setLoading(flag) {
+    document.getElementById('loaderBar').style.display = flag ? 'block' : 'none';
+  }
+
+  function buildNetworkSVG(containerId, nodes, edges, isDirected, targetNode, miLookup = {}) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const tc = getThemeColors();
+    const markerId = `arrow_${containerId}`;
+
+    const nodeMap = {};
+    nodes.forEach(n => { nodeMap[n.id] = n; });
+
+    let svg = `<svg viewBox="0 0 740 395" width="100%" style="min-width:560px; height:auto; display:block;">`;
+    if (isDirected) {
+      svg += `
+        <defs>
+          <marker id="${markerId}" markerWidth="9" markerHeight="9" refX="26" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="${tc.accent}" />
+          </marker>
+        </defs>`;
+    }
+
+    // Draw Edges
+    edges.forEach(([u, v]) => {
+      const a = nodeMap[u];
+      const b = nodeMap[v];
+      if (!a || !b) return;
+      const key1 = `${u} — ${v}`;
+      const key2 = `${v} — ${u}`;
+      const miVal = miLookup[key1] ?? miLookup[key2] ?? 0.01;
+      const isStrong = miVal > 0.03 || u === targetNode || v === targetNode;
+      const strokeColor = isDirected
+        ? (u === targetNode || v === targetNode ? tc.accent : tc.nodeStroke)
+        : (isStrong ? tc.accent : tc.muted);
+      const strokeW = isDirected ? 1.8 : Math.min(3.4, Math.max(1.3, 1.2 + miVal * 18));
+
+      svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"
+        stroke="${strokeColor}" stroke-width="${strokeW}"
+        ${isDirected ? `marker-end="url(#${markerId})"` : 'stroke-opacity="0.82"'} />`;
+    });
+
+    // Draw Nodes
+    nodes.forEach(n => {
+      const isTarget = n.id === targetNode;
+      const fill = isTarget ? tc.accent : tc.nodeFill;
+      const stroke = isTarget ? tc.nodeStroke : tc.nodeStroke;
+      const txtColor = isTarget ? '#FFFFFF' : tc.text;
+      const boxW = 136;
+      const boxH = 38;
+
+      svg += `
+        <g>
+          <rect x="${n.x - boxW/2}" y="${n.y - boxH/2}" width="${boxW}" height="${boxH}" rx="19"
+            fill="${fill}" stroke="${stroke}" stroke-width="1.8" />
+          <text x="${n.x}" y="${n.y + 4}" text-anchor="middle"
+            font-family="Space Mono, monospace" font-size="10.5" font-weight="bold" fill="${txtColor}">
+            ${n.label}
+          </text>
+        </g>`;
+    });
+
+    svg += `</svg>`;
+    el.innerHTML = svg;
+  }
+
+  function renderChart(id, type, labels, datasets, extraOptions = {}) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    if (CHARTS[id]) CHARTS[id].destroy();
+    const tc = getThemeColors();
+
+    const defaultScales = (type === 'bar') ? {
+      x: { ticks: { color: tc.text, font: { family: 'Space Mono', size: 10.5 } }, grid: { color: tc.grid } },
+      y: { ticks: { color: tc.text, font: { family: 'Space Mono', size: 10.5 } }, grid: { color: tc.grid } }
+    } : {};
+
+    CHARTS[id] = new Chart(ctx, {
+      type,
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { font: { family: 'Space Mono', size: 11 }, color: tc.text }
+          }
+        },
+        scales: defaultScales,
+        ...extraOptions
+      }
+    });
+  }
+
+  function renderCpdTable(nodeName) {
+    if (!PGM_DATA) return;
+    const cpd = PGM_DATA.cpds[nodeName];
+    if (!cpd) return;
+    const states = cpd.states;
+
+    let html = `<thead><tr>
+      <th>Parent Conditioning Configuration</th>
+      ${cpd.parents.length ? '<th>Observed Count</th>' : ''}
+      ${states.map(s => `<th>P(${nodeName} = ${s})</th>`).join('')}
+    </tr></thead><tbody>`;
+
+    cpd.table.forEach(row => {
+      html += `<tr>
+        <td><strong>${row.parent_config}</strong></td>
+        ${cpd.parents.length ? `<td>${row.sample_count}</td>` : ''}
+        ${states.map(s => `<td><strong>${(row.probs[s] * 100).toFixed(2)}%</strong></td>`).join('')}
+      </tr>`;
+    });
+    html += `</tbody>`;
+    document.getElementById('cpdTable').innerHTML = html;
+  }
+
+  function renderPotentialMatrix(edgeIdx) {
+    if (!PGM_DATA || !PGM_DATA.pairwise_potentials[edgeIdx]) return;
+    const item = PGM_DATA.pairwise_potentials[edgeIdx];
+    let html = `<thead><tr>
+      <th>${item.node_a} State</th>
+      <th>${item.node_b} State</th>
+      <th>Joint P(Xᵢ, Xⱼ)</th>
+      <th>Potential &phi;(Xᵢ, Xⱼ)</th>
+    </tr></thead><tbody>`;
+
+    item.potentials.forEach(r => {
+      const isPositive = r.potential_phi >= 1.05;
+      html += `<tr>
+        <td>${r.state_a}</td>
+        <td>${r.state_b}</td>
+        <td>${r.joint_prob}%</td>
+        <td><span class="status-pill ${isPositive ? 'pill-miss' : 'pill-match'}">${r.potential_phi.toFixed(3)}</span></td>
+      </tr>`;
+    });
+    html += `</tbody>`;
+    document.getElementById('potentialMatrixTable').innerHTML = html;
+  }
+
+  function renderAll(data) {
+    PGM_DATA = data;
+    const tc = getThemeColors();
+    const target = data.meta.target_node;
+
+    document.getElementById('activeDatasetLabel').textContent =
+      `DATASET: ${data.dataset_name.toUpperCase()} // TARGET NODE: ${target.toUpperCase()}`;
+
+    // KPIs
+    document.getElementById('kpiRecords').textContent = data.meta.raw_rows.toLocaleString();
+    document.getElementById('kpiVariablesNote').textContent = `${data.meta.discretized_cols.length} Discretized Clinical Nodes`;
+    document.getElementById('kpiBnEdges').textContent = data.meta.bn_edges.length;
+    document.getElementById('kpiMnEdges').textContent = data.meta.mn_edges.length;
+
+    const targetMarg = data.marginals[target];
+    const primaryRisk = targetMarg ? targetMarg.values[0] : 0;
+    document.getElementById('kpiPriorRisk').textContent = `${primaryRisk}%`;
+    document.getElementById('kpiTargetLabel').textContent = `Marginal P(${target}=${targetMarg ? targetMarg.labels[0] : ''})`;
+
+    // Mutual Information lookup map
+    const miLookup = {};
+    data.clique_summary.forEach(c => { miLookup[c.edge] = c.mutual_info; });
+
+    // Render Graphical Representations (Both Overview & Dedicated Tabs)
+    buildNetworkSVG('overviewBnGraph', data.meta.bn_nodes, data.meta.bn_edges, true, target, miLookup);
+    buildNetworkSVG('overviewMnGraph', data.meta.bn_nodes, data.meta.mn_edges, false, target, miLookup);
+    buildNetworkSVG('fullBnGraph', data.meta.bn_nodes, data.meta.bn_edges, true, target, miLookup);
+    buildNetworkSVG('fullMnGraph', data.meta.bn_nodes, data.meta.mn_edges, false, target, miLookup);
+
+    // Overview Charts
+    renderChart('chartTargetPie', 'pie', targetMarg.labels, [{
+      data: targetMarg.values,
+      backgroundColor: tc.palette,
+      borderColor: tc.border,
+      borderWidth: 2
+    }]);
+
+    const cpMarg = data.marginals.ChestPain || data.marginals[data.meta.discretized_cols[0]];
+    renderChart('chartCpBar', 'bar', cpMarg.labels, [{
+      label: 'Patient Share (%)',
+      data: cpMarg.values,
+      backgroundColor: tc.primaryBar,
+      hoverBackgroundColor: tc.accent,
+      borderRadius: 6
+    }]);
+
+    const topCliques = data.clique_summary.slice(0, 8);
+    renderChart('chartCliqueMiBar', 'bar', topCliques.map(c => c.edge), [{
+      label: 'Mutual Information (Bits)',
+      data: topCliques.map(c => c.mutual_info),
+      backgroundColor: topCliques.map((_, i) => i === 0 ? tc.accent : tc.primaryBar),
+      borderRadius: 6
+    }], {
+      indexAxis: 'y',
+      scales: {
+        x: { beginAtZero: true, ticks: { color: tc.text }, grid: { color: tc.grid } },
+        y: { ticks: { color: tc.text, font: { family: 'Space Mono', size: 10 } }, grid: { display: false } }
+      }
+    });
+
+    renderChart('chartScenarioBar', 'bar', data.benchmark_queries.map(b => b.scenario.slice(0, 22) + '...'), [
+      { label: 'Present / Primary (%)', data: data.benchmark_queries.map(b => b.present_prob), backgroundColor: tc.accent },
+      { label: 'Absent / Secondary (%)', data: data.benchmark_queries.map(b => b.absent_prob), backgroundColor: tc.primaryBar }
+    ], {
+      scales: {
+        x: { ticks: { color: tc.text, font: { family: 'Space Mono', size: 9.5 } }, grid: { color: tc.grid } },
+        y: { beginAtZero: true, max: 100, ticks: { color: tc.text }, grid: { color: tc.grid } }
+      }
+    });
+
+    // Tab 02: Variables & Discretization
+    document.getElementById('variableSchemaBody').innerHTML = data.variable_schema.map(v => `
+      <tr>
+        <td><strong>${v.variable}</strong></td>
+        <td>${v.states}</td>
+        <td>${v.parents}</td>
+        <td>${v.children}</td>
+        <td><span class="status-pill ${v.role.includes('Target') ? 'pill-miss' : 'pill-match'}">${v.role}</span></td>
+      </tr>
+    `).join('');
+
+    const ageMarg = data.marginals.AgeGroup || targetMarg;
+    renderChart('chartAgeDoughnut', 'doughnut', ageMarg.labels, [{
+      data: ageMarg.values,
+      backgroundColor: tc.palette,
+      borderColor: tc.border,
+      borderWidth: 2
+    }]);
+
+    const bpMarg = data.marginals.BloodPressure || cpMarg;
+    renderChart('chartBpBar', 'bar', bpMarg.labels, [{
+      label: 'Cohort Share (%)',
+      data: bpMarg.values,
+      backgroundColor: tc.primaryBar,
+      borderRadius: 6
+    }]);
+
+    if (data.disc_preview.length > 0) {
+      const cols = Object.keys(data.disc_preview[0]);
+      document.getElementById('discPreviewTable').innerHTML = `
+        <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${data.disc_preview.map(row => `<tr>${cols.map(c => `<td>${row[c]}</td>`).join('')}</tr>`).join('')}
+        </tbody>
+      `;
+    }
+
+    // Tab 03: Bayesian Belief Network Markov Blanket & CPD Explorer
+    const mb = data.markov_blanket;
+    document.getElementById('markovBlanketBullets').innerHTML = `
+      <li><strong>Target Node:</strong> ${mb.target}</li>
+      <li><strong>Parents (Causes):</strong> ${mb.parents.join(', ') || 'None'}</li>
+      <li><strong>Children (Symptoms):</strong> ${mb.children.join(', ') || 'None'}</li>
+      <li><strong>Co-Parents (Spouses):</strong> ${mb.co_parents.join(', ') || 'None'}</li>
+    `;
+
+    const cpdSel = document.getElementById('cpdNodeSelector');
+    cpdSel.innerHTML = data.meta.discretized_cols.map(c =>
+      `<option value="${c}" ${c === target ? 'selected' : ''}>${c}</option>`
+    ).join('');
+    renderCpdTable(target);
+
+    // Tab 04: Markov Network Edge Strength & Potential Matrix
+    renderChart('chartMnEdgeStrength', 'bar', data.clique_summary.slice(0, 10).map(c => c.edge), [{
+      label: 'Mutual Information (Bits)',
+      data: data.clique_summary.slice(0, 10).map(c => c.mutual_info),
+      backgroundColor: tc.accent,
+      borderRadius: 6
+    }], {
+      indexAxis: 'y',
+      scales: {
+        x: { beginAtZero: true, ticks: { color: tc.text }, grid: { color: tc.grid } },
+        y: { ticks: { color: tc.text, font: { family: 'Space Mono', size: 10 } }, grid: { display: false } }
+      }
+    });
+
+    const edgeSel = document.getElementById('edgePotentialSelector');
+    edgeSel.innerHTML = data.pairwise_potentials.map((p, idx) =>
+      `<option value="${idx}">${p.edge} (MI: ${p.mutual_info})</option>`
+    ).join('');
+    renderPotentialMatrix(0);
+
+    document.getElementById('cliqueSummaryBody').innerHTML = data.clique_summary.map(c => `
+      <tr>
+        <td><strong>${c.edge}</strong></td>
+        <td>${c.mutual_info} bits</td>
+        <td><span class="status-pill pill-miss">&phi; = ${c.peak_potential}</span></td>
+        <td>${c.strongest_state_pair}</td>
+      </tr>
+    `).join('');
+
+    // Tab 05: Interactive Inference Form & Benchmark Table
+    const infForm = document.getElementById('inferenceForm');
+    const queryOptions = data.meta.discretized_cols.map(c =>
+      `<option value="${c}" ${c === target ? 'selected' : ''}>Query: ${c}</option>`
+    ).join('');
+
+    const evidenceFields = data.meta.discretized_cols.map(col => `
+      <div class="field-group">
+        <label class="field-label">Evidence: ${col}</label>
+        <select name="${col}" class="field-select">
+          <option value="ANY">-- Unobserved (Any) --</option>
+          ${data.node_states[col].map(st => `<option value="${st}">${st}</option>`).join('')}
+        </select>
+      </div>
+    `).join('');
+
+    infForm.innerHTML = `
+      <div class="field-group">
+        <label class="field-label">Target Query Node (Q)</label>
+        <select id="inferQueryNode" class="field-select">${queryOptions}</select>
+      </div>
+      ${evidenceFields}
+      <div class="field-group">
+        <button type="submit" class="btn btn-accent" style="width:100%; justify-content:center; padding:11px;">
+          ▶ COMPUTE P(Q | E)
+        </button>
+      </div>
+    `;
+
+    document.getElementById('benchmarkTableBody').innerHTML = data.benchmark_queries.map(b => `
+      <tr>
+        <td><strong>${b.scenario}</strong></td>
+        <td><code>${b.evidence_str}</code></td>
+        <td><span class="status-pill pill-miss">${b.present_prob}%</span></td>
+        <td><span class="status-pill pill-match">${b.absent_prob}%</span></td>
+      </tr>
+    `).join('');
+
+    // Trigger initial baseline posterior display
+    executeInferenceQuery(target, {});
+  }
+
+  async function executeInferenceQuery(queryVar, evidence) {
+    const res = await fetch('/api/infer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query_var: queryVar, evidence })
+    });
+    const out = await res.json();
+    const tc = getThemeColors();
+
+    const evEntries = Object.entries(out.evidence);
+    document.getElementById('inferQueryHeader').textContent =
+      `EXACT POSTERIOR DISTRIBUTION P(${out.query_variable} | Evidence)`;
+    document.getElementById('inferEvidenceSummary').textContent =
+      evEntries.length ? `EVIDENCE: ${evEntries.map(([k, v]) => `${k}=${v}`).join(', ')}` : 'EVIDENCE: NONE (MARGINAL PRIOR)';
+
+    document.getElementById('inferPosteriorBars').innerHTML = out.posterior.map((item, idx) => `
+      <div>
+        <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:13px; font-weight:700;">
+          <span>${item.state}</span>
+          <span>${item.probability}%</span>
+        </div>
+        <div style="height:10px; background:var(--border-light); border-radius:99px; overflow:hidden; margin-top:4px;">
+          <div style="width:${item.probability}%; height:100%; background:${idx === 0 ? tc.accent : tc.primaryBar}; transition: width 0.3s ease;"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('cpdNodeSelector').addEventListener('change', (e) => {
+    renderCpdTable(e.target.value);
+  });
+
+  document.getElementById('edgePotentialSelector').addEventListener('change', (e) => {
+    renderPotentialMatrix(Number(e.target.value));
+  });
+
+  document.getElementById('inferenceForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const qNode = document.getElementById('inferQueryNode').value;
+    const fd = new FormData(e.target);
+    const evidence = Object.fromEntries(fd.entries());
+    executeInferenceQuery(qNode, evidence);
+  });
+
+  document.getElementById('csvUploadInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else renderAll(data);
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  async function boot() {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      renderAll(data);
+    } finally {
+      setLoading(false);
+    }
+  }
+  boot();
+</script>
+</body>
+</html>

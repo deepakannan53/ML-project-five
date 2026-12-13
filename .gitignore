@@ -1,0 +1,34 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables
+.env
+.env.*
+
+# Generated runtime exports & reports (Question 2)
+PGM_*.xlsx
+PGM_*.html
+*.xlsx
+*.xls
+
+# Keep core dataset, ignore uploaded temp CSVs
+data/*.csv
+!data/heart_disease_uci.csv
+
+# IDE & OS files (VS Code & Windows)
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
